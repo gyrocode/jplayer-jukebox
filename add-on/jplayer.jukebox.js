@@ -1,4 +1,4 @@
-/*! jPlayer Jukebox add-on 0.6.8 (https://www.gyrocode.com/projects/jplayer-jukebox/) ~ (c) Gyrocode.com ~ MIT License */
+/*! jPlayer Jukebox add-on 0.6.9 (https://www.gyrocode.com/projects/jplayer-jukebox/) ~ (c) Gyrocode.com ~ MIT License */
 (function($, undefined){
    jPlayerJukebox = function(options){
       //
@@ -93,41 +93,65 @@
 
       // Override jPlayerPlaylist method for creating playlist items
       jPlayerPlaylist.prototype._createListItem = function(media) {
-         var self = this;
+         var opts = this.options.playlistOptions;
 
-         // Wrap the <li> contents in a <div>
-         var listItem = "<li><div>";
+         // Guard hrefs against scripts
+         function safeUrl(u){
+            u = String(u == null ? '' : u);
+            return /^\s*(javascript|data|vbscript):/i.test(u) ? '#' : u;
+         }
 
-         // Create link to remove a playlist entry
-         listItem += "<a href='javascript:;' class='" + this.options.playlistOptions.removeItemClass + "'></a>";
+         var $li  = $('<li></li>');
+         var $div = $('<div></div>').appendTo($li);
 
-         // Create link to download a song
+         // Remove control
+         $('<a></a>', { href: 'javascript:;', 'class': opts.removeItemClass }).appendTo($div);
+
+         // Download link
          if(media.download){
-            listItem += '<a href="' + media.url + '" class="jp-playlist-item-download" target="_blank" download></a>';
+            $('<a></a>', {
+               'class': 'jp-playlist-item-download',
+               target: '_blank'
+            }).attr('href', safeUrl(media.url)).attr('download', '').appendTo($div);
          }
 
-         // Create link to buy a song
+         // Buy link
          if(media.buy){
-            listItem += '<a href="' + media.buy + '" class="jp-playlist-item-buy" target="_blank"></a>';
+            $('<a></a>', {
+               'class': 'jp-playlist-item-buy',
+               target: '_blank'
+            }).attr('href', safeUrl(media.buy)).appendTo($div);
          }
 
+         // Cover
          if(g.options.jukeboxOptions.uiCover){
-            listItem += '<span class="jp-playlist-item-cover">';
-
+            var $cover = $('<span class="jp-playlist-item-cover"></span>');
             if(media.poster){
-               listItem += '<img src="' + media.poster + '">';
+               $('<img>').attr('src', safeUrl(media.poster)).appendTo($cover);
             } else {
-               listItem += '<span class="jp-playlist-item-cover-default"></span>';
+               $('<span class="jp-playlist-item-cover-default"></span>').appendTo($cover);
             }
-
-            listItem += '</span>';
+            $cover.appendTo($div);
          }
 
-         // The title is given next in the HTML otherwise the float:right on the free media corrupts in IE6/7
-         listItem += "<a href='javascript:;' class='" + this.options.playlistOptions.itemClass + "' tabindex='0'>" + media.title + (media.artist ? " <span class='jp-artist'>by " + media.artist + "</span>" : "") + "</a>";
-         listItem += "</div></li>";
+         // Title
+         var $title = $('<a></a>', {
+            href: 'javascript:;',
+            'class': opts.itemClass,
+            tabindex: '0'
+         }).text(media.title);
 
-         return listItem;
+         // Artist
+         if(media.artist){
+            $title.append(' ');
+            $('<span class="jp-artist">by </span>')
+               .append(document.createTextNode(media.artist))
+               .appendTo($title);
+         }
+
+         $title.appendTo($div);
+
+         return $li.prop('outerHTML');
       };
 
       // Construct jPlayerPlaylist object
